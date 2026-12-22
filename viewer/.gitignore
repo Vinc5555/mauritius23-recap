@@ -1,0 +1,5 @@
+node_modules
+dist
+# Kacheln nur auf gh-pages hochladen, nicht doppelt ins Haupt-Repo
+public/collage/*
+!public/collage/.gitkeep

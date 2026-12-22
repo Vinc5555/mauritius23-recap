@@ -1,0 +1,65 @@
+:root {
+  --bg: #111111;
+  --button: rgba(255, 255, 255, 0.12);
+  --button-hover: rgba(255, 255, 255, 0.22);
+  --text: #f2f2f2;
+}
+
+* { box-sizing: border-box; }
+
+html, body, #root {
+  margin: 0;
+  height: 100%;
+  background: var(--bg);
+  color: var(--text);
+  font-family: system-ui, -apple-system, "Segoe UI", sans-serif;
+  overflow: hidden;
+}
+
+.viewer {
+  position: fixed;
+  inset: 0;
+}
+
+.controls {
+  position: fixed;
+  right: max(16px, env(safe-area-inset-right));
+  bottom: max(16px, env(safe-area-inset-bottom));
+  display: flex;
+  gap: 10px;
+}
+
+.round-button {
+  width: 48px;
+  height: 48px;
+  border: none;
+  border-radius: 50%;
+  background: var(--button);
+  color: var(--text);
+  font-size: 22px;
+  cursor: pointer;
+  backdrop-filter: blur(8px);
+  transition: background 0.2s;
+}
+.round-button:hover { background: var(--button-hover); }
+.round-button:focus-visible { outline: 2px solid var(--text); outline-offset: 2px; }
+
+.hint {
+  position: fixed;
+  left: 50%;
+  bottom: max(20px, env(safe-area-inset-bottom));
+  transform: translateX(-50%);
+  margin: 0;
+  font-size: 14px;
+  opacity: 0.6;
+  pointer-events: none;
+  animation: fade 1s 4s forwards;
+}
+@keyframes fade { to { opacity: 0; } }
+
+.message {
+  display: grid;
+  place-items: center;
+  height: 100%;
+  margin: 0;
+}
