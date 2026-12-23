@@ -3,30 +3,44 @@ import type OpenSeadragon from "openseadragon";
 import CollageViewer from "./components/CollageViewer";
 import HomeButton from "./components/HomeButton";
 import FullscreenButton from "./components/FullscreenButton";
-import type { Layout } from "./types";
+import PasswordGate from "./components/PasswordGate";
+import { decrypt, forgetKey, loadRememberedKey } from "./crypto";
+import type { CollageIndex } from "./types";
+
+type Unlocked = { key: CryptoKey; index: CollageIndex };
 
 export default function App() {
-  const [layout, setLayout] = useState<Layout | null>(null);
-  const [error, setError] = useState(false);
+  const [unlocked, setUnlocked] = useState<Unlocked | null>(null);
+  const [checking, setChecking] = useState(true);
   const [viewer, setViewer] = useState<OpenSeadragon.Viewer | null>(null);
 
-  // layout.json einmal beim Start laden
+  // Beim Start: gibt es einen gemerkten Schlüssel auf diesem Gerät?
   useEffect(() => {
-    fetch("collage/layout.json")
-      .then((r) => (r.ok ? r.json() : Promise.reject()))
-      .then(setLayout)
-      .catch(() => setError(true));
+    (async () => {
+      const key = await loadRememberedKey();
+      if (key) {
+        try {
+          const data = await fetch("c/index.bin").then((r) => r.arrayBuffer());
+          const index = JSON.parse(new TextDecoder().decode(await decrypt(key, data)));
+          setUnlocked({ key, index });
+        } catch {
+          forgetKey(); // z. B. neues Passwort -> alten Schlüssel vergessen
+        }
+      }
+      setChecking(false);
+    })();
   }, []);
 
   // useCallback: dieselbe Funktion bei jedem Rendern -> Viewer wird nicht neu gebaut
   const handleReady = useCallback((v: OpenSeadragon.Viewer) => setViewer(v), []);
+  const handleUnlock = useCallback((key: CryptoKey, index: CollageIndex) => setUnlocked({ key, index }), []);
 
-  if (error) return <p className="message">Collage konnte nicht geladen werden.</p>;
-  if (!layout) return <p className="message">Lädt …</p>;
+  if (checking) return <p className="message">Lädt …</p>;
+  if (!unlocked) return <PasswordGate onUnlock={handleUnlock} />;
 
   return (
     <>
-      <CollageViewer layout={layout} onReady={handleReady} />
+      <CollageViewer index={unlocked.index} cryptoKey={unlocked.key} onReady={handleReady} />
       <div className="controls">
         <FullscreenButton />
         <HomeButton onClick={() => viewer?.viewport.goHome()} />
